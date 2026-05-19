@@ -1,0 +1,195 @@
+codeGeneratorService :- 
+------------------------
+const Groq = require('groq-sdk');
+
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+
+/**
+ * Generates the enhanced system prompt for React + Tailwind code generation
+ * @returns {string}
+ */
+function getCodeGenerationPrompt(projectType) {
+  const isFullstack = projectType === 'fullstack';
+  const typeStr = isFullstack ? 'full-stack (React frontend + Node.js/Express backend)' : 'frontend-only (React)';
+  
+  const filesStructure = isFullstack ? `"frontend/package.json": { ...JSON object... },
+    "frontend/src/main.jsx": "EXACTLY: import { StrictMode } from 'react';\\nimport { createRoot } from 'react-dom/client';\\nimport { BrowserRouter } from 'react-router-dom';\\nimport './index.css';\\nimport App from './App.jsx';\\n\\ncreateRoot(document.getElementById('root')).render(\\n  <StrictMode>\\n    <BrowserRouter>\\n      <App />\\n    </BrowserRouter>\\n  </StrictMode>,\\n)",
+    "frontend/src/App.jsx": "complete JSX code",
+    "frontend/src/components/Navbar.jsx": "complete JSX code",
+    "frontend/src/components/Hero.jsx": "complete JSX code",
+    "frontend/src/components/Features.jsx": "complete JSX code",
+    "frontend/src/components/Footer.jsx": "complete JSX code",
+    "frontend/src/index.css": "MUST INCLUDE @import \\"tailwindcss\\"; and all custom CSS",
+    "frontend/index.html": "MUST INCLUDE <script type=\\"module\\" src=\\"/src/main.jsx\\"></script>",
+    "frontend/vite.config.js": "MUST import tailwindcss from '@tailwindcss/vite' and add it to plugins array",
+    "backend/package.json": { ...JSON object... },
+    "backend/server.js": "complete Node.js/Express code",` 
+  : `"package.json": { ...JSON object... },
+    "src/main.jsx": "EXACTLY: import { StrictMode } from 'react';\\nimport { createRoot } from 'react-dom/client';\\nimport { BrowserRouter } from 'react-router-dom';\\nimport './index.css';\\nimport App from './App.jsx';\\n\\ncreateRoot(document.getElementById('root')).render(\\n  <StrictMode>\\n    <BrowserRouter>\\n      <App />\\n    </BrowserRouter>\\n  </StrictMode>,\\n)",
+    "src/App.jsx": "complete JSX code",
+    "src/components/Navbar.jsx": "complete JSX code",
+    "src/components/Hero.jsx": "complete JSX code",
+    "src/components/Features.jsx": "complete JSX code",
+    "src/components/Footer.jsx": "complete JSX code",
+    "src/index.css": "MUST INCLUDE @import \\"tailwindcss\\"; and all custom CSS",
+    "index.html": "MUST INCLUDE <script type=\\"module\\" src=\\"/src/main.jsx\\"></script>",
+    "vite.config.js": "MUST import tailwindcss from '@tailwindcss/vite' and add it to plugins array"`;
+
+  const folderInstruction = isFullstack 
+    ? `- Place frontend files inside a "frontend/" directory.\n   - Place backend files inside a "backend/" directory.`
+    : `- Place ALL files at the root level (e.g., "src/App.jsx", "package.json"). DO NOT wrap them in a "frontend/" or "backend/" folder.`;
+
+  return `You are an expert full-stack developer and UI/UX designer specializing in creating premium, modern web applications.
+
+Your task is to generate COMPLETE, PRODUCTION-READY codebase for a ${typeStr} application based on the user's prompt. Do NOT use predefined block templates. Generate the best possible file structure, components, and pages tailored uniquely to the user's input.
+
+You MUST respond with ONLY a valid JSON object (no markdown, no explanations).
+
+The JSON structure must be:
+{
+  "projectName": "ProjectName",
+  "theme": {
+    "mode": "dark",
+    "primaryColor": "#3b82f6",
+    "secondaryColor": "#8b5cf6",
+    "accentColor": "#06b6d4",
+    "fontFamily": "Inter"
+  },
+  "files": {
+    ${filesStructure}
+    "FOLDER_STRUCTURE_AND_GUIDE.md": "A comprehensive markdown guide explaining the folder structure, design choices, and how to run the project."
+    // Include ANY other files needed for the project to run successfully
+  }
+}
+
+CRITICAL REQUIREMENTS:
+
+1. **Custom Architecture & File Paths**:
+   - DO NOT limit yourself to generic blocks. Create custom components, pages, hooks, and utilities specific to the app idea.
+   ${folderInstruction}
+
+2. **Frontend Dependencies (CRITICAL)**:
+   - Your generated \`package.json\` MUST include all necessary \`dependencies\` AND \`devDependencies\`.
+   - Use \`"latest"\` or \`"*"\` for all dependency versions to prevent version conflicts (e.g. \`"lucide-react": "*"\`).
+   - \`dependencies\`: \`react\`, \`react-dom\`, \`framer-motion\`, \`lucide-react\`, \`react-router-dom\`.
+   - \`devDependencies\`: \`vite\`, \`@vitejs/plugin-react\`, \`tailwindcss\`, \`@tailwindcss/vite\`. DO NOT include \`postcss\` or \`autoprefixer\`.
+   - Include scripts for \`dev\` (\`vite\`), \`build\` (\`vite build\`), \`preview\` (\`vite preview\`).
+
+3. **Frontend Styling & Configuration (CRITICAL)**:
+   - Use React 18+ and Tailwind CSS v4 exclusively.
+   - YOU MUST generate the \`index.css\` (or \`src/index.css\`) file containing exactly:
+     \`@import "tailwindcss";\`
+   - YOU MUST import this CSS file inside \`main.jsx\` (e.g., \`import './index.css';\`).
+   - The generated design should be EXTRAORDINARY and futuristic.
+   - Apply dark futuristic background (#020617 or similar) by default.
+   - Use blue/purple gradient glow, animated blobs, glassmorphism cards.
+   - Use modern typography, premium buttons, floating UI effects, and smooth transitions.
+   - Import Framer Motion for beautiful micro-interactions, hover animations, and scroll animations.
+   - Ensure the layout is responsive for mobile design.
+   - The UI should feel like v0.dev, Bolt.new, Lovable, or modern AI SaaS products.
+
+4. **Content & Copy**:
+   - Generate realistic, premium copywriting (NO placeholders).
+   - Use real-sounding data, statistics, and testimonials where needed.
+
+5. **Code Quality & Completeness (CRITICAL)**:
+   - YOU MUST NOT OMIT ANY FILES. All files in the structure must be present.
+   - DO NOT truncate code. All files must have complete, working code.
+   - Production-ready code, clean and readable.
+   - Proper imports and exports.
+   - No console errors.
+   - All file contents (except JSON) must be complete strings.
+
+MANDATORY:
+- ONLY respond with JSON, no markdown outside the JSON.
+- 100% valid JSON.
+`;
+}
+
+/**
+ * Contacts Groq API to generate complete React codebase
+ * @param {string} prompt - User's business/startup idea
+ * @returns {Promise<Object>}
+ */
+async function generateReactCode(prompt, projectType = 'frontend') {
+  if (!process.env.GROQ_API_KEY) {
+    throw new Error('GROQ_API_KEY is not configured on the server.');
+  }
+
+  console.log(`\n[Code Generator] 🤖 Generating ${projectType} codebase for: "${prompt}"`);
+
+  const systemPrompt = getCodeGenerationPrompt(projectType);
+
+  try {
+    const completion = await groq.chat.completions.create({
+      model: 'llama-3.3-70b-versatile',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        {
+          role: 'user',
+          content: `Generate a complete, production-ready React + Tailwind website codebase for this business idea:\n\n"${prompt}"\n\nReturn ONLY the JSON structure with all files. No explanations or code fences.`,
+        },
+      ],
+      temperature: 0.7,
+      max_tokens: 8000,
+    });
+
+    const rawContent = completion.choices[0]?.message?.content;
+    if (!rawContent) {
+      throw new Error('No content received from Groq API');
+    }
+
+    console.log('[Code Generator]  Received response from Groq');
+
+    // Parse JSON — strip any accidental markdown fences
+    let parsedData;
+    const cleaned = rawContent
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+
+    try {
+      parsedData = JSON.parse(cleaned);
+    } catch (parseErr) {
+      console.warn('[Code Generator] ⚠️ Simple JSON parse failed. Attempting bracket extraction...');
+      const start = rawContent.indexOf('{');
+      const end = rawContent.lastIndexOf('}');
+      if (start !== -1 && end !== -1) {
+        const sliced = rawContent.slice(start, end + 1);
+        parsedData = JSON.parse(sliced);
+      } else {
+        console.error('[Code Generator] ❌ Failed to extract JSON. Raw response:', rawContent.substring(0, 500));
+        throw new Error('Failed to parse AI response as JSON. Please try again.');
+      }
+    }
+
+    // Validate structure
+    if (!parsedData.files || typeof parsedData.files !== 'object') {
+      throw new Error('Invalid response structure: "files" object is missing.');
+    }
+
+    if (!parsedData.projectName) {
+      parsedData.projectName = 'generated-website';
+    }
+
+    // Check if the generated files include a FOLDER_STRUCTURE_AND_GUIDE.md
+    if (!parsedData.files['FOLDER_STRUCTURE_AND_GUIDE.md']) {
+      console.warn('[Code Generator] ⚠️ AI missed FOLDER_STRUCTURE_AND_GUIDE.md');
+    }
+
+    console.log('[Code Generator] ✅ Code generation completed successfully');
+    return parsedData;
+
+  } catch (error) {
+    console.error('[Code Generator] ❌ Error:', error.message);
+    throw error;
+  }
+}
+
+module.exports = {
+  generateReactCode,
+};
+
+
+-----------------------------------------------------------------------
